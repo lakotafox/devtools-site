@@ -1,0 +1,115 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="HTML Entity Encoder / Decoder" description="Free online HTML entity encoder and decoder. Convert special characters to HTML entities and back. Prevent XSS and display HTML safely.">
+  <h1 class="text-3xl font-bold mb-2">HTML Entity Encoder / Decoder</h1>
+  <p class="text-gray-400 mb-6">Convert between special characters and HTML entities.</p>
+
+  <div class="space-y-4">
+    <div>
+      <label class="block text-sm text-gray-400 mb-1">Input</label>
+      <textarea id="input" class="w-full h-32 bg-gray-900 border border-gray-700 rounded-lg p-4 font-mono text-sm text-gray-100 resize-none focus:border-blue-500 focus:outline-none" placeholder='Enter text like <div class="hello"> or &lt;div&gt;...'></textarea>
+    </div>
+
+    <div class="flex gap-3">
+      <button id="encode" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition">Encode</button>
+      <button id="decode" class="px-4 py-2 bg-green-600 hover:bg-green-500 rounded-lg text-sm font-medium transition">Decode</button>
+      <button id="encode-all" class="px-4 py-2 bg-purple-600 hover:bg-purple-500 rounded-lg text-sm font-medium transition">Encode All (Numeric)</button>
+      <button id="copy" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm font-medium transition">Copy Output</button>
+    </div>
+
+    <div>
+      <label class="block text-sm text-gray-400 mb-1">Output</label>
+      <textarea id="output" readonly class="w-full h-32 bg-gray-900 border border-gray-700 rounded-lg p-4 font-mono text-sm text-green-400 resize-none"></textarea>
+    </div>
+  </div>
+
+  <section class="mt-8">
+    <h3 class="text-sm font-semibold text-gray-400 mb-3">Common HTML Entities</h3>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs font-mono">
+      <div class="bg-gray-900 border border-gray-700 rounded p-2 flex justify-between">
+        <span class="text-gray-300">&lt;</span>
+        <span class="text-blue-400">&amp;lt;</span>
+      </div>
+      <div class="bg-gray-900 border border-gray-700 rounded p-2 flex justify-between">
+        <span class="text-gray-300">&gt;</span>
+        <span class="text-blue-400">&amp;gt;</span>
+      </div>
+      <div class="bg-gray-900 border border-gray-700 rounded p-2 flex justify-between">
+        <span class="text-gray-300">&amp;</span>
+        <span class="text-blue-400">&amp;amp;</span>
+      </div>
+      <div class="bg-gray-900 border border-gray-700 rounded p-2 flex justify-between">
+        <span class="text-gray-300">&quot;</span>
+        <span class="text-blue-400">&amp;quot;</span>
+      </div>
+      <div class="bg-gray-900 border border-gray-700 rounded p-2 flex justify-between">
+        <span class="text-gray-300">&apos;</span>
+        <span class="text-blue-400">&amp;apos;</span>
+      </div>
+      <div class="bg-gray-900 border border-gray-700 rounded p-2 flex justify-between">
+        <span class="text-gray-300">&nbsp;</span>
+        <span class="text-blue-400">&amp;nbsp;</span>
+      </div>
+      <div class="bg-gray-900 border border-gray-700 rounded p-2 flex justify-between">
+        <span class="text-gray-300">&copy;</span>
+        <span class="text-blue-400">&amp;copy;</span>
+      </div>
+      <div class="bg-gray-900 border border-gray-700 rounded p-2 flex justify-between">
+        <span class="text-gray-300">&mdash;</span>
+        <span class="text-blue-400">&amp;mdash;</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="mt-12 text-gray-400 text-sm max-w-3xl">
+    <h2 class="text-xl font-bold text-white mb-3">Why encode HTML entities?</h2>
+    <p class="mb-3">HTML entities let you safely display reserved characters in web pages. Characters like &lt;, &gt;, and &amp; have special meaning in HTML — encoding them prevents broken layouts and XSS vulnerabilities.</p>
+    <p><strong class="text-white">Encode</strong> converts the 5 standard characters (&lt; &gt; &amp; &quot; &apos;). <strong class="text-white">Encode All</strong> converts every non-ASCII character to numeric entities like &amp;#169; for maximum compatibility.</p>
+  </section>
+</Layout>
+
+<script>
+  const input = document.getElementById('input') as HTMLTextAreaElement;
+  const output = document.getElementById('output') as HTMLTextAreaElement;
+
+  function encodeEntities(s: string): string {
+    return s
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function encodeAll(s: string): string {
+    return Array.from(s).map(c => {
+      const code = c.codePointAt(0)!;
+      if (code > 127 || '<>&"\''.includes(c)) return `&#${code};`;
+      return c;
+    }).join('');
+  }
+
+  function decodeEntities(s: string): string {
+    const el = document.createElement('textarea');
+    el.innerHTML = s;
+    return el.value;
+  }
+
+  document.getElementById('encode')!.addEventListener('click', () => {
+    output.value = encodeEntities(input.value);
+  });
+
+  document.getElementById('encode-all')!.addEventListener('click', () => {
+    output.value = encodeAll(input.value);
+  });
+
+  document.getElementById('decode')!.addEventListener('click', () => {
+    output.value = decodeEntities(input.value);
+  });
+
+  document.getElementById('copy')!.addEventListener('click', () => {
+    navigator.clipboard.writeText(output.value);
+  });
+</script>

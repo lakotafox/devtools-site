@@ -42,7 +42,7 @@ const fullTitle = `${title} - ${siteName} | Free Online Developer Tools`;
       <a href="/" class="text-xl font-bold text-white hover:text-blue-400 transition">
         <span class="text-blue-400">&lt;</span>DevToolKit<span class="text-blue-400">/&gt;</span>
       </a>
-      <div class="flex gap-4 text-sm text-gray-400">
+      <div class="hidden md:flex gap-4 text-sm text-gray-400 flex-wrap">
         <a href="/json" class="hover:text-white transition">JSON</a>
         <a href="/base64" class="hover:text-white transition">Base64</a>
         <a href="/jwt" class="hover:text-white transition">JWT</a>
@@ -51,9 +51,44 @@ const fullTitle = `${title} - ${siteName} | Free Online Developer Tools`;
         <a href="/uuid" class="hover:text-white transition">UUID</a>
         <a href="/color" class="hover:text-white transition">Color</a>
         <a href="/timestamp" class="hover:text-white transition">Timestamp</a>
+        <a href="/diff" class="hover:text-white transition">Diff</a>
+        <a href="/url-encode" class="hover:text-white transition">URL</a>
+        <a href="/cron" class="hover:text-white transition">Cron</a>
+        <a href="/markdown" class="hover:text-white transition">Markdown</a>
+        <a href="/lorem" class="hover:text-white transition">Lorem</a>
+        <a href="/css-minify" class="hover:text-white transition">CSS</a>
+        <a href="/html-entities" class="hover:text-white transition">HTML</a>
+        <a href="/slugify" class="hover:text-white transition">Slug</a>
       </div>
+      <button id="mobile-menu-btn" class="md:hidden text-gray-400 hover:text-white">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
     </div>
   </nav>
+
+  <div id="mobile-menu" class="hidden md:hidden border-b border-gray-800 bg-gray-900 px-4 py-3 flex flex-wrap gap-3 text-sm text-gray-400">
+    <a href="/json" class="hover:text-white">JSON</a>
+    <a href="/base64" class="hover:text-white">Base64</a>
+    <a href="/jwt" class="hover:text-white">JWT</a>
+    <a href="/hash" class="hover:text-white">Hash</a>
+    <a href="/regex" class="hover:text-white">Regex</a>
+    <a href="/uuid" class="hover:text-white">UUID</a>
+    <a href="/color" class="hover:text-white">Color</a>
+    <a href="/timestamp" class="hover:text-white">Timestamp</a>
+    <a href="/diff" class="hover:text-white">Diff</a>
+    <a href="/url-encode" class="hover:text-white">URL</a>
+    <a href="/cron" class="hover:text-white">Cron</a>
+    <a href="/markdown" class="hover:text-white">Markdown</a>
+    <a href="/lorem" class="hover:text-white">Lorem</a>
+    <a href="/css-minify" class="hover:text-white">CSS</a>
+    <a href="/html-entities" class="hover:text-white">HTML</a>
+    <a href="/slugify" class="hover:text-white">Slug</a>
+  </div>
+  <script>
+    document.getElementById('mobile-menu-btn')?.addEventListener('click', () => {
+      document.getElementById('mobile-menu')?.classList.toggle('hidden');
+    });
+  </script>
 
   <main class="max-w-6xl mx-auto px-4 py-8">
     <slot />

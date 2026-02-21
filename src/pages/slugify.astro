@@ -1,0 +1,124 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="URL Slug Generator" description="Free online URL slug generator. Convert titles and text into clean, SEO-friendly URL slugs. Handles unicode, special characters, and custom separators.">
+  <h1 class="text-3xl font-bold mb-2">URL Slug Generator</h1>
+  <p class="text-gray-400 mb-6">Convert text into clean, SEO-friendly URL slugs.</p>
+
+  <div class="space-y-4">
+    <div>
+      <label class="block text-sm text-gray-400 mb-1">Input Text</label>
+      <textarea id="input" class="w-full h-24 bg-gray-900 border border-gray-700 rounded-lg p-4 font-mono text-sm text-gray-100 resize-none focus:border-blue-500 focus:outline-none" placeholder="My Blog Post Title! (2024 Edition)"></textarea>
+    </div>
+
+    <div class="flex gap-4 items-center flex-wrap">
+      <div class="flex items-center gap-2">
+        <label class="text-sm text-gray-400">Separator:</label>
+        <select id="separator" class="bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none">
+          <option value="-">Hyphen (-)</option>
+          <option value="_">Underscore (_)</option>
+          <option value=".">Dot (.)</option>
+        </select>
+      </div>
+      <label class="flex items-center gap-2 text-sm text-gray-400">
+        <input id="lowercase" type="checkbox" checked class="rounded" />
+        Lowercase
+      </label>
+      <label class="flex items-center gap-2 text-sm text-gray-400">
+        <input id="trim-numbers" type="checkbox" class="rounded" />
+        Remove numbers
+      </label>
+      <label class="flex items-center gap-2 text-sm text-gray-400">
+        <input id="max-length" type="checkbox" class="rounded" />
+        Max 60 chars
+      </label>
+    </div>
+
+    <div>
+      <label class="block text-sm text-gray-400 mb-1">Generated Slug</label>
+      <div class="flex gap-2">
+        <input id="output" type="text" readonly class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 font-mono text-sm text-green-400 cursor-pointer" />
+        <button id="copy" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm font-medium transition">Copy</button>
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-sm text-gray-400 mb-1">Preview URL</label>
+      <div id="preview" class="bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 font-mono text-sm text-blue-400"></div>
+    </div>
+
+    <div>
+      <h3 class="text-sm font-semibold text-gray-400 mb-2">Bulk Slugify</h3>
+      <textarea id="bulk-input" class="w-full h-24 bg-gray-900 border border-gray-700 rounded-lg p-4 font-mono text-sm text-gray-100 resize-none focus:border-blue-500 focus:outline-none" placeholder="One title per line..."></textarea>
+      <div id="bulk-output" class="mt-2 bg-gray-900 border border-gray-700 rounded-lg p-4 font-mono text-sm text-green-400 min-h-[60px]"></div>
+    </div>
+  </div>
+
+  <section class="mt-12 text-gray-400 text-sm max-w-3xl">
+    <h2 class="text-xl font-bold text-white mb-3">What is a URL slug?</h2>
+    <p class="mb-3">A URL slug is the part of a URL that identifies a page in a human-readable way. For example, in <code class="text-blue-400">example.com/blog/my-post-title</code>, the slug is <code class="text-blue-400">my-post-title</code>.</p>
+    <h2 class="text-xl font-bold text-white mb-3">SEO best practices</h2>
+    <p>Keep slugs short, descriptive, and lowercase. Use hyphens to separate words. Avoid special characters, stop words, and unnecessary numbers.</p>
+  </section>
+</Layout>
+
+<script>
+  const input = document.getElementById('input') as HTMLTextAreaElement;
+  const output = document.getElementById('output') as HTMLInputElement;
+  const preview = document.getElementById('preview')!;
+  const bulkInput = document.getElementById('bulk-input') as HTMLTextAreaElement;
+  const bulkOutput = document.getElementById('bulk-output')!;
+
+  function slugify(text: string): string {
+    const sep = (document.getElementById('separator') as HTMLSelectElement).value;
+    const lower = (document.getElementById('lowercase') as HTMLInputElement).checked;
+    const trimNums = (document.getElementById('trim-numbers') as HTMLInputElement).checked;
+    const maxLen = (document.getElementById('max-length') as HTMLInputElement).checked;
+
+    let slug = text
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')  // Remove diacritics
+      .replace(/[^\w\s-]/g, '')                            // Remove non-word chars
+      .trim()
+      .replace(/[\s_-]+/g, sep);                          // Replace spaces/separators
+
+    if (lower) slug = slug.toLowerCase();
+    if (trimNums) slug = slug.replace(/[0-9]/g, '').replace(new RegExp(`${sep.replace('.', '\\.')}+`, 'g'), sep);
+    if (maxLen && slug.length > 60) {
+      slug = slug.substring(0, 60);
+      const lastSep = slug.lastIndexOf(sep);
+      if (lastSep > 40) slug = slug.substring(0, lastSep);
+    }
+
+    // Clean up leading/trailing separators
+    const sepRegex = new RegExp(`^[${sep.replace('.', '\\.')}]+|[${sep.replace('.', '\\.')}]+$`, 'g');
+    slug = slug.replace(sepRegex, '');
+
+    return slug;
+  }
+
+  function update() {
+    const slug = slugify(input.value);
+    output.value = slug;
+    preview.textContent = slug ? `https://example.com/${slug}` : 'https://example.com/your-slug-here';
+  }
+
+  function updateBulk() {
+    const lines = bulkInput.value.split('\n').filter(l => l.trim());
+    bulkOutput.innerHTML = lines.map(l =>
+      `<div>${slugify(l)}</div>`
+    ).join('') || '<span class="text-gray-500">Enter titles above, one per line...</span>';
+  }
+
+  input.addEventListener('input', update);
+  bulkInput.addEventListener('input', updateBulk);
+  ['separator', 'lowercase', 'trim-numbers', 'max-length'].forEach(id => {
+    document.getElementById(id)!.addEventListener('change', () => { update(); updateBulk(); });
+  });
+
+  document.getElementById('copy')!.addEventListener('click', () => {
+    navigator.clipboard.writeText(output.value);
+  });
+
+  update();
+</script>

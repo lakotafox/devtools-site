@@ -1,0 +1,108 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Lorem Ipsum Generator" description="Free online Lorem Ipsum text generator. Generate placeholder text in paragraphs, sentences, or words. Copy with one click for your designs and mockups.">
+  <h1 class="text-3xl font-bold mb-2">Lorem Ipsum Generator</h1>
+  <p class="text-gray-400 mb-6">Generate placeholder text for your designs and layouts.</p>
+
+  <div class="flex flex-wrap gap-3 items-center mb-6">
+    <label class="text-sm text-gray-400">Generate</label>
+    <input id="count" type="number" value="5" min="1" max="100" class="w-20 bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 font-mono text-sm text-gray-100 focus:border-blue-500 focus:outline-none" />
+    <select id="unit" class="bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none">
+      <option value="paragraphs">Paragraphs</option>
+      <option value="sentences">Sentences</option>
+      <option value="words">Words</option>
+    </select>
+    <label class="flex items-center gap-2 text-sm text-gray-400">
+      <input id="start-lorem" type="checkbox" checked class="rounded" />
+      Start with "Lorem ipsum..."
+    </label>
+    <button id="generate" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition">Generate</button>
+    <button id="copy" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm font-medium transition">Copy</button>
+  </div>
+
+  <div id="output" class="bg-gray-900 border border-gray-700 rounded-lg p-6 text-gray-300 text-sm leading-relaxed max-h-[500px] overflow-y-auto"></div>
+
+  <section class="mt-12 text-gray-400 text-sm max-w-3xl">
+    <h2 class="text-xl font-bold text-white mb-3">What is Lorem Ipsum?</h2>
+    <p class="mb-3">Lorem Ipsum is placeholder text used in the design and typesetting industry since the 1500s. It provides a natural distribution of letters and words, making layouts look realistic without distracting with meaningful content.</p>
+    <p>This generator creates pseudo-Latin text from a word bank, so each generation is slightly different while maintaining the feel of classic Lorem Ipsum.</p>
+  </section>
+</Layout>
+
+<script>
+  const WORDS = [
+    'lorem', 'ipsum', 'dolor', 'sit', 'amet', 'consectetur', 'adipiscing', 'elit',
+    'sed', 'do', 'eiusmod', 'tempor', 'incididunt', 'ut', 'labore', 'et', 'dolore',
+    'magna', 'aliqua', 'enim', 'ad', 'minim', 'veniam', 'quis', 'nostrud',
+    'exercitation', 'ullamco', 'laboris', 'nisi', 'aliquip', 'ex', 'ea', 'commodo',
+    'consequat', 'duis', 'aute', 'irure', 'in', 'reprehenderit', 'voluptate',
+    'velit', 'esse', 'cillum', 'fugiat', 'nulla', 'pariatur', 'excepteur', 'sint',
+    'occaecat', 'cupidatat', 'non', 'proident', 'sunt', 'culpa', 'qui', 'officia',
+    'deserunt', 'mollit', 'anim', 'id', 'est', 'laborum', 'porta', 'nibh', 'venenatis',
+    'cras', 'pulvinar', 'mattis', 'nunc', 'blandit', 'volutpat', 'maecenas',
+    'accumsan', 'lacus', 'vel', 'facilisis', 'gravida', 'neque', 'convallis',
+    'tellus', 'pellentesque', 'habitant', 'morbi', 'tristique', 'senectus', 'turpis',
+    'massa', 'tincidunt', 'dui', 'sapien', 'eget', 'mi', 'proin', 'fermentum',
+    'leo', 'vulputate', 'dignissim', 'suspendisse', 'potenti', 'donec', 'augue',
+    'interdum', 'velit', 'euismod', 'pharetra', 'faucibus', 'ornare', 'at',
+    'imperdiet', 'diam', 'sollicitudin', 'vitae', 'justo', 'egestas', 'pretium',
+    'viverra', 'nam', 'libero', 'ac', 'felis', 'semper', 'quis', 'lectus',
+    'tortor', 'condimentum', 'arcu', 'cursus', 'orci', 'a', 'scelerisque', 'purus'
+  ];
+
+  const FIRST_SENTENCE = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.';
+
+  function rand(min: number, max: number): number {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function randomWord(): string {
+    return WORDS[rand(0, WORDS.length - 1)];
+  }
+
+  function sentence(): string {
+    const len = rand(6, 15);
+    const words = Array.from({ length: len }, randomWord);
+    words[0] = words[0][0].toUpperCase() + words[0].slice(1);
+    return words.join(' ') + '.';
+  }
+
+  function paragraph(): string {
+    const count = rand(3, 7);
+    return Array.from({ length: count }, sentence).join(' ');
+  }
+
+  function generate() {
+    const count = Math.min(100, Math.max(1, parseInt((document.getElementById('count') as HTMLInputElement).value) || 5));
+    const unit = (document.getElementById('unit') as HTMLSelectElement).value;
+    const startLorem = (document.getElementById('start-lorem') as HTMLInputElement).checked;
+
+    let text = '';
+    if (unit === 'paragraphs') {
+      const paras = Array.from({ length: count }, paragraph);
+      if (startLorem && paras.length > 0) {
+        paras[0] = FIRST_SENTENCE + ' ' + paras[0];
+      }
+      text = paras.join('\n\n');
+    } else if (unit === 'sentences') {
+      const sents = Array.from({ length: count }, sentence);
+      if (startLorem && sents.length > 0) sents[0] = FIRST_SENTENCE;
+      text = sents.join(' ');
+    } else {
+      const words = Array.from({ length: count }, randomWord);
+      if (startLorem && words.length >= 2) { words[0] = 'lorem'; words[1] = 'ipsum'; }
+      text = words.join(' ');
+    }
+
+    document.getElementById('output')!.innerText = text;
+  }
+
+  document.getElementById('generate')!.addEventListener('click', generate);
+  document.getElementById('copy')!.addEventListener('click', () => {
+    navigator.clipboard.writeText(document.getElementById('output')!.innerText);
+  });
+
+  generate();
+</script>

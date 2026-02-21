@@ -1,0 +1,108 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Text Diff Checker" description="Free online text diff checker. Compare two blocks of text and see differences highlighted line by line. No server upload required.">
+  <h1 class="text-3xl font-bold mb-2">Text Diff Checker</h1>
+  <p class="text-gray-400 mb-6">Compare two texts and see the differences highlighted.</p>
+
+  <div class="grid md:grid-cols-2 gap-4 mb-4">
+    <div>
+      <label class="block text-sm text-gray-400 mb-1">Original</label>
+      <textarea id="left" class="w-full h-48 bg-gray-900 border border-gray-700 rounded-lg p-4 font-mono text-sm text-gray-100 resize-none focus:border-blue-500 focus:outline-none" placeholder="Paste original text..."></textarea>
+    </div>
+    <div>
+      <label class="block text-sm text-gray-400 mb-1">Modified</label>
+      <textarea id="right" class="w-full h-48 bg-gray-900 border border-gray-700 rounded-lg p-4 font-mono text-sm text-gray-100 resize-none focus:border-blue-500 focus:outline-none" placeholder="Paste modified text..."></textarea>
+    </div>
+  </div>
+
+  <div class="flex gap-3 mb-6">
+    <button id="compare" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition">Compare</button>
+    <button id="swap" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm font-medium transition">Swap</button>
+    <button id="clear" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm font-medium transition">Clear</button>
+    <span id="status" class="text-sm text-gray-400 self-center"></span>
+  </div>
+
+  <div id="result" class="bg-gray-900 border border-gray-700 rounded-lg p-4 font-mono text-sm overflow-x-auto min-h-[100px]">
+    <span class="text-gray-500">Click Compare to see differences...</span>
+  </div>
+
+  <section class="mt-12 text-gray-400 text-sm max-w-3xl">
+    <h2 class="text-xl font-bold text-white mb-3">How it works</h2>
+    <p class="mb-3">This tool compares two texts line by line and highlights additions, deletions, and unchanged lines. It runs entirely in your browser — nothing is uploaded to any server.</p>
+    <p><span class="text-red-400">Red lines</span> were removed from the original. <span class="text-green-400">Green lines</span> were added in the modified version. White lines are unchanged.</p>
+  </section>
+</Layout>
+
+<script>
+  const left = document.getElementById('left') as HTMLTextAreaElement;
+  const right = document.getElementById('right') as HTMLTextAreaElement;
+  const result = document.getElementById('result')!;
+  const status = document.getElementById('status')!;
+
+  function diff(a: string[], b: string[]): Array<[string, string]> {
+    const m = a.length, n = b.length;
+    const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+    for (let i = 1; i <= m; i++)
+      for (let j = 1; j <= n; j++)
+        dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] + 1 : Math.max(dp[i-1][j], dp[i][j-1]);
+
+    const result: Array<[string, string]> = [];
+    let i = m, j = n;
+    while (i > 0 || j > 0) {
+      if (i > 0 && j > 0 && a[i-1] === b[j-1]) {
+        result.unshift([' ', a[i-1]]);
+        i--; j--;
+      } else if (j > 0 && (i === 0 || dp[i][j-1] >= dp[i-1][j])) {
+        result.unshift(['+', b[j-1]]);
+        j--;
+      } else {
+        result.unshift(['-', a[i-1]]);
+        i--;
+      }
+    }
+    return result;
+  }
+
+  function escapeHtml(s: string): string {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  document.getElementById('compare')!.addEventListener('click', () => {
+    const a = left.value.split('\n');
+    const b = right.value.split('\n');
+    const d = diff(a, b);
+
+    let added = 0, removed = 0;
+    const html = d.map(([op, line]) => {
+      const escaped = escapeHtml(line);
+      if (op === '+') { added++; return `<div class="text-green-400 bg-green-400/10 px-2">+ ${escaped}</div>`; }
+      if (op === '-') { removed++; return `<div class="text-red-400 bg-red-400/10 px-2">- ${escaped}</div>`; }
+      return `<div class="text-gray-300 px-2">&nbsp; ${escaped}</div>`;
+    }).join('');
+
+    result.innerHTML = html || '<span class="text-gray-500">No content to compare.</span>';
+
+    if (added === 0 && removed === 0) {
+      status.textContent = 'Texts are identical';
+      status.className = 'text-sm text-green-400 self-center';
+    } else {
+      status.textContent = `${added} addition${added !== 1 ? 's' : ''}, ${removed} deletion${removed !== 1 ? 's' : ''}`;
+      status.className = 'text-sm text-yellow-400 self-center';
+    }
+  });
+
+  document.getElementById('swap')!.addEventListener('click', () => {
+    const tmp = left.value;
+    left.value = right.value;
+    right.value = tmp;
+  });
+
+  document.getElementById('clear')!.addEventListener('click', () => {
+    left.value = '';
+    right.value = '';
+    result.innerHTML = '<span class="text-gray-500">Click Compare to see differences...</span>';
+    status.textContent = '';
+  });
+</script>

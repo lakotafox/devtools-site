@@ -1,0 +1,59 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="URL Encoder / Decoder" description="Free online URL encoder and decoder. Encode special characters for URLs or decode percent-encoded strings. Supports encodeURIComponent and full URI encoding.">
+  <h1 class="text-3xl font-bold mb-2">URL Encoder / Decoder</h1>
+  <p class="text-gray-400 mb-6">Encode or decode URL strings. Handles special characters and percent encoding.</p>
+
+  <div class="space-y-4">
+    <div>
+      <label class="block text-sm text-gray-400 mb-1">Input</label>
+      <textarea id="input" class="w-full h-32 bg-gray-900 border border-gray-700 rounded-lg p-4 font-mono text-sm text-gray-100 resize-none focus:border-blue-500 focus:outline-none" placeholder="Enter text or URL to encode/decode..."></textarea>
+    </div>
+
+    <div class="flex gap-3">
+      <button id="encode" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition">Encode</button>
+      <button id="encode-full" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition">Encode (Full URI)</button>
+      <button id="decode" class="px-4 py-2 bg-green-600 hover:bg-green-500 rounded-lg text-sm font-medium transition">Decode</button>
+      <button id="copy" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm font-medium transition">Copy Result</button>
+    </div>
+
+    <div>
+      <label class="block text-sm text-gray-400 mb-1">Output</label>
+      <textarea id="output" readonly class="w-full h-32 bg-gray-900 border border-gray-700 rounded-lg p-4 font-mono text-sm text-green-400 resize-none"></textarea>
+    </div>
+  </div>
+
+  <section class="mt-12 text-gray-400 text-sm max-w-3xl">
+    <h2 class="text-xl font-bold text-white mb-3">URL encoding explained</h2>
+    <p class="mb-3">URL encoding replaces unsafe characters with a <code class="text-blue-400">%</code> followed by two hex digits. For example, a space becomes <code class="text-blue-400">%20</code>.</p>
+    <h2 class="text-xl font-bold text-white mb-3">Encode vs Encode (Full URI)</h2>
+    <p><strong class="text-white">Encode</strong> uses <code class="text-blue-400">encodeURIComponent</code> — encodes everything except letters, digits, and <code>- _ . ! ~ * ' ( )</code>. Use for query parameter values.</p>
+    <p class="mt-2"><strong class="text-white">Encode (Full URI)</strong> uses <code class="text-blue-400">encodeURI</code> — preserves URI structure characters like <code>: / ? # @ &</code>. Use for entire URLs.</p>
+  </section>
+</Layout>
+
+<script>
+  const input = document.getElementById('input') as HTMLTextAreaElement;
+  const output = document.getElementById('output') as HTMLTextAreaElement;
+
+  document.getElementById('encode')!.addEventListener('click', () => {
+    try { output.value = encodeURIComponent(input.value); }
+    catch { output.value = 'Error encoding input'; }
+  });
+
+  document.getElementById('encode-full')!.addEventListener('click', () => {
+    try { output.value = encodeURI(input.value); }
+    catch { output.value = 'Error encoding input'; }
+  });
+
+  document.getElementById('decode')!.addEventListener('click', () => {
+    try { output.value = decodeURIComponent(input.value); }
+    catch { output.value = 'Error decoding — invalid percent encoding'; }
+  });
+
+  document.getElementById('copy')!.addEventListener('click', () => {
+    navigator.clipboard.writeText(output.value);
+  });
+</script>

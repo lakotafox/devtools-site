@@ -1,0 +1,172 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Markdown Preview" description="Free online Markdown preview and editor. Write Markdown and see rendered HTML side by side. Supports headers, lists, code blocks, tables, and more.">
+  <h1 class="text-3xl font-bold mb-2">Markdown Preview</h1>
+  <p class="text-gray-400 mb-6">Write Markdown and see the rendered preview live.</p>
+
+  <div class="grid md:grid-cols-2 gap-4">
+    <div>
+      <div class="flex justify-between items-center mb-1">
+        <label class="text-sm text-gray-400">Markdown</label>
+        <button id="copy-md" class="text-xs text-gray-500 hover:text-white transition">Copy Markdown</button>
+      </div>
+      <textarea id="editor" class="w-full h-[500px] bg-gray-900 border border-gray-700 rounded-lg p-4 font-mono text-sm text-gray-100 resize-none focus:border-blue-500 focus:outline-none" placeholder="Type Markdown here..."></textarea>
+    </div>
+    <div>
+      <div class="flex justify-between items-center mb-1">
+        <label class="text-sm text-gray-400">Preview</label>
+        <button id="copy-html" class="text-xs text-gray-500 hover:text-white transition">Copy HTML</button>
+      </div>
+      <div id="preview" class="w-full h-[500px] bg-gray-900 border border-gray-700 rounded-lg p-4 text-sm text-gray-100 overflow-y-auto prose prose-invert prose-sm max-w-none"></div>
+    </div>
+  </div>
+
+  <section class="mt-12 text-gray-400 text-sm max-w-3xl">
+    <h2 class="text-xl font-bold text-white mb-3">Markdown quick reference</h2>
+    <div class="grid grid-cols-2 gap-2 font-mono text-xs">
+      <div><span class="text-yellow-300"># Heading</span> — H1</div>
+      <div><span class="text-yellow-300">## Heading</span> — H2</div>
+      <div><span class="text-yellow-300">**bold**</span> — <strong>bold</strong></div>
+      <div><span class="text-yellow-300">*italic*</span> — <em>italic</em></div>
+      <div><span class="text-yellow-300">- item</span> — bullet list</div>
+      <div><span class="text-yellow-300">1. item</span> — numbered list</div>
+      <div><span class="text-yellow-300">[text](url)</span> — link</div>
+      <div><span class="text-yellow-300">`code`</span> — inline code</div>
+      <div><span class="text-yellow-300">```lang</span> — code block</div>
+      <div><span class="text-yellow-300">> quote</span> — blockquote</div>
+      <div><span class="text-yellow-300">---</span> — horizontal rule</div>
+      <div><span class="text-yellow-300">| a | b |</span> — table</div>
+    </div>
+  </section>
+</Layout>
+
+<style is:global>
+  .prose h1 { font-size: 1.5em; font-weight: bold; margin: 0.5em 0; color: white; }
+  .prose h2 { font-size: 1.3em; font-weight: bold; margin: 0.5em 0; color: white; }
+  .prose h3 { font-size: 1.1em; font-weight: bold; margin: 0.5em 0; color: white; }
+  .prose p { margin: 0.5em 0; }
+  .prose ul { list-style: disc; padding-left: 1.5em; margin: 0.5em 0; }
+  .prose ol { list-style: decimal; padding-left: 1.5em; margin: 0.5em 0; }
+  .prose li { margin: 0.2em 0; }
+  .prose code { background: rgba(59, 130, 246, 0.15); padding: 0.15em 0.3em; border-radius: 3px; font-size: 0.9em; color: #93c5fd; }
+  .prose pre { background: #111827; border: 1px solid #374151; border-radius: 6px; padding: 0.75em; overflow-x: auto; margin: 0.5em 0; }
+  .prose pre code { background: none; padding: 0; color: #d1d5db; }
+  .prose blockquote { border-left: 3px solid #3b82f6; padding-left: 1em; color: #9ca3af; margin: 0.5em 0; }
+  .prose a { color: #3b82f6; text-decoration: underline; }
+  .prose hr { border-color: #374151; margin: 1em 0; }
+  .prose table { width: 100%; border-collapse: collapse; margin: 0.5em 0; }
+  .prose th, .prose td { border: 1px solid #374151; padding: 0.3em 0.6em; text-align: left; }
+  .prose th { background: #1f2937; font-weight: 600; }
+  .prose strong { color: white; }
+  .prose img { max-width: 100%; border-radius: 4px; }
+</style>
+
+<script>
+  const editor = document.getElementById('editor') as HTMLTextAreaElement;
+  const preview = document.getElementById('preview')!;
+
+  function escapeHtml(s: string): string {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function renderMarkdown(md: string): string {
+    let html = md;
+
+    // Code blocks (fenced)
+    html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (_m, _lang, code) =>
+      `<pre><code>${escapeHtml(code.trim())}</code></pre>`
+    );
+
+    // Inline code
+    html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+    // Headers
+    html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+    html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+    html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+
+    // Bold & italic
+    html = html.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+    html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+    // Links & images
+    html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" />');
+    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+
+    // Blockquotes
+    html = html.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>');
+
+    // Horizontal rule
+    html = html.replace(/^---$/gm, '<hr />');
+
+    // Tables
+    html = html.replace(/^(\|.+\|)\n(\|[-| :]+\|)\n((?:\|.+\|\n?)*)/gm, (_m, header, _sep, body) => {
+      const ths = header.split('|').filter((c: string) => c.trim()).map((c: string) => `<th>${c.trim()}</th>`).join('');
+      const rows = body.trim().split('\n').map((row: string) => {
+        const tds = row.split('|').filter((c: string) => c.trim()).map((c: string) => `<td>${c.trim()}</td>`).join('');
+        return `<tr>${tds}</tr>`;
+      }).join('');
+      return `<table><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table>`;
+    });
+
+    // Unordered lists
+    html = html.replace(/^(?:- (.+)\n?)+/gm, (match) => {
+      const items = match.trim().split('\n').map(l => `<li>${l.replace(/^- /, '')}</li>`).join('');
+      return `<ul>${items}</ul>`;
+    });
+
+    // Ordered lists
+    html = html.replace(/^(?:\d+\. (.+)\n?)+/gm, (match) => {
+      const items = match.trim().split('\n').map(l => `<li>${l.replace(/^\d+\. /, '')}</li>`).join('');
+      return `<ol>${items}</ol>`;
+    });
+
+    // Paragraphs (lines not already wrapped in block elements)
+    html = html.replace(/^(?!<[houpbtli]|$)(.+)$/gm, '<p>$1</p>');
+
+    return html;
+  }
+
+  let lastHtml = '';
+  function update() {
+    lastHtml = renderMarkdown(editor.value);
+    preview.innerHTML = lastHtml;
+  }
+
+  editor.addEventListener('input', update);
+
+  document.getElementById('copy-md')!.addEventListener('click', () => {
+    navigator.clipboard.writeText(editor.value);
+  });
+
+  document.getElementById('copy-html')!.addEventListener('click', () => {
+    navigator.clipboard.writeText(lastHtml);
+  });
+
+  // Default content
+  editor.value = `# Hello Markdown
+
+This is a **live preview** editor.
+
+## Features
+- Bold, *italic*, and \`code\`
+- [Links](https://example.com)
+- Lists and tables
+
+> Blockquotes work too!
+
+\`\`\`js
+console.log("Hello World");
+\`\`\`
+
+| Feature | Status |
+| ------- | ------ |
+| Headers | Done |
+| Lists | Done |
+| Code | Done |
+`;
+  update();
+</script>

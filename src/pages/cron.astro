@@ -1,0 +1,170 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Cron Expression Parser" description="Free online cron expression parser and explainer. Understand cron schedules with human-readable descriptions and next run times. Supports standard 5-field cron syntax.">
+  <h1 class="text-3xl font-bold mb-2">Cron Expression Parser</h1>
+  <p class="text-gray-400 mb-6">Parse cron expressions into human-readable schedules with next run times.</p>
+
+  <div class="space-y-4">
+    <div>
+      <label class="block text-sm text-gray-400 mb-1">Cron Expression</label>
+      <input id="cron" type="text" value="*/15 * * * *" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 font-mono text-sm text-gray-100 focus:border-blue-500 focus:outline-none" placeholder="* * * * *" />
+    </div>
+
+    <div class="grid grid-cols-5 gap-2 text-center text-xs text-gray-500 font-mono">
+      <div class="bg-gray-900 border border-gray-700 rounded p-2">
+        <div class="text-blue-400 text-sm mb-1" id="f-min">*/15</div>
+        <div>Minute</div><div class="text-gray-600">0-59</div>
+      </div>
+      <div class="bg-gray-900 border border-gray-700 rounded p-2">
+        <div class="text-blue-400 text-sm mb-1" id="f-hr">*</div>
+        <div>Hour</div><div class="text-gray-600">0-23</div>
+      </div>
+      <div class="bg-gray-900 border border-gray-700 rounded p-2">
+        <div class="text-blue-400 text-sm mb-1" id="f-dom">*</div>
+        <div>Day (Month)</div><div class="text-gray-600">1-31</div>
+      </div>
+      <div class="bg-gray-900 border border-gray-700 rounded p-2">
+        <div class="text-blue-400 text-sm mb-1" id="f-mon">*</div>
+        <div>Month</div><div class="text-gray-600">1-12</div>
+      </div>
+      <div class="bg-gray-900 border border-gray-700 rounded p-2">
+        <div class="text-blue-400 text-sm mb-1" id="f-dow">*</div>
+        <div>Day (Week)</div><div class="text-gray-600">0-6</div>
+      </div>
+    </div>
+
+    <div id="description" class="bg-gray-900 border border-gray-700 rounded-lg p-4 text-green-400 font-medium min-h-[50px]"></div>
+
+    <div>
+      <h3 class="text-sm font-semibold text-gray-400 mb-2">Next 5 run times</h3>
+      <div id="next-runs" class="bg-gray-900 border border-gray-700 rounded-lg p-4 font-mono text-sm space-y-1 min-h-[80px]"></div>
+    </div>
+  </div>
+
+  <section class="mt-12 text-gray-400 text-sm max-w-3xl">
+    <h2 class="text-xl font-bold text-white mb-3">Common cron examples</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 font-mono text-xs">
+      <div><span class="text-yellow-300">* * * * *</span> — Every minute</div>
+      <div><span class="text-yellow-300">*/5 * * * *</span> — Every 5 minutes</div>
+      <div><span class="text-yellow-300">0 * * * *</span> — Every hour</div>
+      <div><span class="text-yellow-300">0 0 * * *</span> — Daily at midnight</div>
+      <div><span class="text-yellow-300">0 9 * * 1-5</span> — Weekdays at 9 AM</div>
+      <div><span class="text-yellow-300">0 0 1 * *</span> — First of every month</div>
+      <div><span class="text-yellow-300">0 0 * * 0</span> — Every Sunday midnight</div>
+      <div><span class="text-yellow-300">30 2 * * *</span> — Daily at 2:30 AM</div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const cronInput = document.getElementById('cron') as HTMLInputElement;
+  const descEl = document.getElementById('description')!;
+  const nextEl = document.getElementById('next-runs')!;
+  const fields = ['f-min', 'f-hr', 'f-dom', 'f-mon', 'f-dow'].map(id => document.getElementById(id)!);
+
+  const MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  function describeField(field: string, name: string, names?: string[]): string {
+    if (field === '*') return `every ${name}`;
+    if (field.startsWith('*/')) return `every ${field.slice(2)} ${name}s`;
+    if (field.includes(',')) {
+      const parts = field.split(',').map(v => names ? (names[+v] || v) : v);
+      return `${name} ${parts.join(', ')}`;
+    }
+    if (field.includes('-')) {
+      const [a, b] = field.split('-');
+      return `${name} ${names ? (names[+a] || a) : a} through ${names ? (names[+b] || b) : b}`;
+    }
+    return `at ${name} ${names ? (names[+field] || field) : field}`;
+  }
+
+  function describeCron(parts: string[]): string {
+    const [min, hr, dom, mon, dow] = parts;
+    let desc = '';
+
+    if (min === '0' && hr === '0' && dom === '*' && mon === '*' && dow === '*') return 'Every day at midnight';
+    if (min === '0' && hr === '*' && dom === '*' && mon === '*' && dow === '*') return 'Every hour at minute 0';
+    if (min.startsWith('*/') && hr === '*' && dom === '*' && mon === '*' && dow === '*') return `Every ${min.slice(2)} minutes`;
+    if (min === '*' && hr === '*' && dom === '*' && mon === '*' && dow === '*') return 'Every minute';
+
+    const pieces = [];
+    pieces.push(describeField(min, 'minute'));
+    if (hr !== '*') pieces.push(describeField(hr, 'hour'));
+    if (dom !== '*') pieces.push(describeField(dom, 'day of month'));
+    if (mon !== '*') pieces.push(describeField(mon, 'month', MONTHS));
+    if (dow !== '*') pieces.push(describeField(dow, 'day of week', DAYS));
+
+    return pieces.join(', ').replace(/^./, c => c.toUpperCase());
+  }
+
+  function expandField(field: string, min: number, max: number): number[] {
+    if (field === '*') return Array.from({ length: max - min + 1 }, (_, i) => i + min);
+    if (field.startsWith('*/')) {
+      const step = parseInt(field.slice(2));
+      const vals: number[] = [];
+      for (let i = min; i <= max; i += step) vals.push(i);
+      return vals;
+    }
+    if (field.includes(',')) return field.split(',').map(Number);
+    if (field.includes('-')) {
+      const [a, b] = field.split('-').map(Number);
+      const vals: number[] = [];
+      for (let i = a; i <= b; i++) vals.push(i);
+      return vals;
+    }
+    return [parseInt(field)];
+  }
+
+  function getNextRuns(parts: string[], count: number): Date[] {
+    const mins = expandField(parts[0], 0, 59);
+    const hrs = expandField(parts[1], 0, 23);
+    const doms = expandField(parts[2], 1, 31);
+    const mons = expandField(parts[3], 1, 12);
+    const dows = expandField(parts[4], 0, 6);
+
+    const runs: Date[] = [];
+    const now = new Date();
+    const d = new Date(now.getTime() + 60000);
+    d.setSeconds(0, 0);
+
+    for (let i = 0; i < 525600 && runs.length < count; i++) {
+      if (mins.includes(d.getMinutes()) &&
+          hrs.includes(d.getHours()) &&
+          doms.includes(d.getDate()) &&
+          mons.includes(d.getMonth() + 1) &&
+          dows.includes(d.getDay())) {
+        runs.push(new Date(d));
+      }
+      d.setMinutes(d.getMinutes() + 1);
+    }
+    return runs;
+  }
+
+  function parse() {
+    const val = cronInput.value.trim();
+    const parts = val.split(/\s+/);
+    if (parts.length !== 5) {
+      descEl.innerHTML = '<span class="text-red-400">Expected 5 fields: minute hour day-of-month month day-of-week</span>';
+      nextEl.innerHTML = '';
+      return;
+    }
+
+    parts.forEach((p, i) => fields[i].textContent = p);
+
+    try {
+      descEl.textContent = describeCron(parts);
+      const runs = getNextRuns(parts, 5);
+      nextEl.innerHTML = runs.map(d =>
+        `<div class="text-gray-300">${d.toLocaleString()} <span class="text-gray-600">(${d.toISOString()})</span></div>`
+      ).join('');
+    } catch {
+      descEl.innerHTML = '<span class="text-red-400">Invalid cron expression</span>';
+    }
+  }
+
+  cronInput.addEventListener('input', parse);
+  parse();
+</script>
