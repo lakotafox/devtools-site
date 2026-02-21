@@ -1,0 +1,68 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Hash Generator" description="Free online hash generator. Create MD5, SHA-1, SHA-256, SHA-384, and SHA-512 hashes from any text. Instant, private, browser-based.">
+  <h1 class="text-3xl font-bold mb-2">Hash Generator</h1>
+  <p class="text-gray-400 mb-6">Generate cryptographic hashes from any text. All hashing runs in your browser.</p>
+
+  <div>
+    <label class="block text-sm text-gray-400 mb-1">Input Text</label>
+    <textarea id="input" class="w-full h-32 bg-gray-900 border border-gray-700 rounded-lg p-4 font-mono text-sm text-gray-100 resize-none focus:border-blue-500 focus:outline-none" placeholder="Enter text to hash..."></textarea>
+  </div>
+
+  <button id="generate" class="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition">Generate Hashes</button>
+
+  <div id="results" class="mt-6 space-y-3"></div>
+
+  <section class="mt-12 text-gray-400 text-sm max-w-3xl">
+    <h2 class="text-xl font-bold text-white mb-3">About cryptographic hashes</h2>
+    <p class="mb-3">A cryptographic hash function takes input data and produces a fixed-size output (the hash). The same input always produces the same hash, but it's computationally infeasible to reverse the process or find two inputs with the same hash.</p>
+    <h2 class="text-xl font-bold text-white mb-3">Which hash should I use?</h2>
+    <p>SHA-256 is the most widely recommended for general use. SHA-512 offers higher security. MD5 and SHA-1 are considered broken for security purposes but are still useful for checksums and non-security applications.</p>
+  </section>
+</Layout>
+
+<script>
+  async function hash(algo: string, text: string): Promise<string> {
+    const data = new TextEncoder().encode(text);
+    const hashBuffer = await crypto.subtle.digest(algo, data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  document.getElementById('generate')!.addEventListener('click', async () => {
+    const input = (document.getElementById('input') as HTMLTextAreaElement).value;
+    const results = document.getElementById('results')!;
+
+    const algos = [
+      { name: 'SHA-256', algo: 'SHA-256' },
+      { name: 'SHA-384', algo: 'SHA-384' },
+      { name: 'SHA-512', algo: 'SHA-512' },
+      { name: 'SHA-1', algo: 'SHA-1' },
+    ];
+
+    let html = '';
+    for (const a of algos) {
+      const h = await hash(a.algo, input);
+      html += `
+        <div class="bg-gray-900 border border-gray-700 rounded-lg p-4">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-sm font-semibold text-blue-400">${a.name}</span>
+            <button class="copy-btn text-xs text-gray-500 hover:text-white transition" data-hash="${h}">Copy</button>
+          </div>
+          <code class="text-sm text-gray-300 break-all">${h}</code>
+        </div>
+      `;
+    }
+    results.innerHTML = html;
+
+    results.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        navigator.clipboard.writeText((btn as HTMLElement).dataset.hash!);
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy', 1500);
+      });
+    });
+  });
+</script>

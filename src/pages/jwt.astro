@@ -1,0 +1,100 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="JWT Decoder" description="Free online JWT decoder. Inspect JSON Web Token headers and payloads without sending your token to a server. Decode JWTs securely in your browser.">
+  <h1 class="text-3xl font-bold mb-2">JWT Decoder</h1>
+  <p class="text-gray-400 mb-6">Decode and inspect JWTs securely in your browser. Your token never leaves your machine.</p>
+
+  <div>
+    <label class="block text-sm text-gray-400 mb-1">Paste JWT Token</label>
+    <textarea id="token" class="w-full h-32 bg-gray-900 border border-gray-700 rounded-lg p-4 font-mono text-sm text-gray-100 resize-none focus:border-blue-500 focus:outline-none" placeholder="eyJhbGciOiJIUzI1NiIs..."></textarea>
+  </div>
+
+  <button id="decode" class="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition">Decode Token</button>
+  <p id="status" class="mt-3 text-sm"></p>
+
+  <div class="grid md:grid-cols-2 gap-4 mt-6">
+    <div>
+      <h3 class="text-sm font-semibold text-red-400 mb-2">HEADER</h3>
+      <pre id="header" class="bg-gray-900 border border-gray-700 rounded-lg p-4 font-mono text-sm text-red-300 min-h-[120px] whitespace-pre-wrap"></pre>
+    </div>
+    <div>
+      <h3 class="text-sm font-semibold text-purple-400 mb-2">PAYLOAD</h3>
+      <pre id="payload" class="bg-gray-900 border border-gray-700 rounded-lg p-4 font-mono text-sm text-purple-300 min-h-[120px] whitespace-pre-wrap"></pre>
+    </div>
+  </div>
+
+  <div id="claims" class="mt-6 hidden">
+    <h3 class="text-sm font-semibold text-gray-300 mb-2">CLAIMS</h3>
+    <div id="claims-list" class="bg-gray-900 border border-gray-700 rounded-lg p-4 text-sm space-y-1"></div>
+  </div>
+
+  <section class="mt-12 text-gray-400 text-sm max-w-3xl">
+    <h2 class="text-xl font-bold text-white mb-3">What is a JWT?</h2>
+    <p class="mb-3">A JSON Web Token (JWT) is a compact, URL-safe token format used for securely transmitting information between parties. JWTs are widely used for authentication and authorization in web applications and APIs.</p>
+    <h2 class="text-xl font-bold text-white mb-3">Is this tool safe?</h2>
+    <p>Yes. This tool runs entirely in your browser using JavaScript. Your token is never sent to any server. The decoding happens locally on your machine.</p>
+  </section>
+</Layout>
+
+<script>
+  function base64UrlDecode(str: string): string {
+    str = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (str.length % 4) str += '=';
+    return decodeURIComponent(escape(atob(str)));
+  }
+
+  document.getElementById('decode')!.addEventListener('click', () => {
+    const token = (document.getElementById('token') as HTMLTextAreaElement).value.trim();
+    const headerEl = document.getElementById('header')!;
+    const payloadEl = document.getElementById('payload')!;
+    const claimsEl = document.getElementById('claims')!;
+    const claimsList = document.getElementById('claims-list')!;
+    const status = document.getElementById('status')!;
+
+    const parts = token.split('.');
+    if (parts.length < 2) {
+      status.textContent = 'Invalid JWT — expected at least 2 parts separated by dots';
+      status.className = 'mt-3 text-sm text-red-400';
+      return;
+    }
+
+    try {
+      const header = JSON.parse(base64UrlDecode(parts[0]));
+      const payload = JSON.parse(base64UrlDecode(parts[1]));
+
+      headerEl.textContent = JSON.stringify(header, null, 2);
+      payloadEl.textContent = JSON.stringify(payload, null, 2);
+
+      status.textContent = `Decoded — ${parts.length} parts, algorithm: ${header.alg || 'unknown'}`;
+      status.className = 'mt-3 text-sm text-green-400';
+
+      // Show common claims
+      const claimNames: Record<string, string> = {
+        iss: 'Issuer', sub: 'Subject', aud: 'Audience', exp: 'Expires',
+        nbf: 'Not Before', iat: 'Issued At', jti: 'JWT ID',
+      };
+
+      let html = '';
+      for (const [key, label] of Object.entries(claimNames)) {
+        if (payload[key] !== undefined) {
+          let val = payload[key];
+          if (['exp', 'nbf', 'iat'].includes(key) && typeof val === 'number') {
+            const d = new Date(val * 1000);
+            const expired = key === 'exp' && d < new Date();
+            val = `${val} → ${d.toISOString()}${expired ? ' <span class="text-red-400">(EXPIRED)</span>' : ''}`;
+          }
+          html += `<div><span class="text-gray-500">${label}:</span> <span class="text-gray-200">${val}</span></div>`;
+        }
+      }
+      if (html) {
+        claimsList.innerHTML = html;
+        claimsEl.classList.remove('hidden');
+      }
+    } catch (e: any) {
+      status.textContent = `Decode error: ${e.message}`;
+      status.className = 'mt-3 text-sm text-red-400';
+    }
+  });
+</script>

@@ -1,0 +1,63 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="UUID Generator" description="Free online UUID v4 generator. Generate unique identifiers in bulk, copy with one click. No server required — runs in your browser.">
+  <h1 class="text-3xl font-bold mb-2">UUID Generator</h1>
+  <p class="text-gray-400 mb-6">Generate random UUID v4 identifiers. Click any UUID to copy it.</p>
+
+  <div class="flex gap-3 items-center mb-6">
+    <label class="text-sm text-gray-400">Count:</label>
+    <input id="count" type="number" value="10" min="1" max="1000" class="w-20 bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 font-mono text-sm text-gray-100 focus:border-blue-500 focus:outline-none" />
+    <button id="generate" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition">Generate</button>
+    <button id="copy-all" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm font-medium transition">Copy All</button>
+    <span id="status" class="text-sm"></span>
+  </div>
+
+  <div id="uuids" class="bg-gray-900 border border-gray-700 rounded-lg p-4 font-mono text-sm space-y-1 max-h-[500px] overflow-y-auto"></div>
+
+  <section class="mt-12 text-gray-400 text-sm max-w-3xl">
+    <h2 class="text-xl font-bold text-white mb-3">What is a UUID?</h2>
+    <p class="mb-3">A UUID (Universally Unique Identifier) is a 128-bit identifier that is unique across all space and time. UUID v4 uses random numbers, making collisions statistically impossible (probability of ~1 in 5.3 billion billion).</p>
+    <h2 class="text-xl font-bold text-white mb-3">Common uses</h2>
+    <p>Database primary keys, session IDs, request tracing, distributed system identifiers, file naming, and any situation where you need a unique identifier without coordinating with a central authority.</p>
+  </section>
+</Layout>
+
+<script>
+  function uuid(): string {
+    return crypto.randomUUID();
+  }
+
+  function generate() {
+    const count = Math.min(1000, Math.max(1, parseInt((document.getElementById('count') as HTMLInputElement).value) || 10));
+    const container = document.getElementById('uuids')!;
+    const ids = Array.from({ length: count }, () => uuid());
+
+    container.innerHTML = ids.map(id =>
+      `<div class="cursor-pointer hover:text-blue-400 transition uuid-row text-gray-300" data-uuid="${id}">${id}</div>`
+    ).join('');
+
+    container.querySelectorAll('.uuid-row').forEach(row => {
+      row.addEventListener('click', () => {
+        navigator.clipboard.writeText((row as HTMLElement).dataset.uuid!);
+        row.classList.add('text-green-400');
+        setTimeout(() => row.classList.remove('text-green-400'), 800);
+      });
+    });
+
+    document.getElementById('status')!.textContent = `Generated ${count} UUIDs (click to copy)`;
+    document.getElementById('status')!.className = 'text-sm text-green-400';
+  }
+
+  document.getElementById('generate')!.addEventListener('click', generate);
+  document.getElementById('copy-all')!.addEventListener('click', () => {
+    const rows = document.querySelectorAll('.uuid-row');
+    const all = Array.from(rows).map(r => (r as HTMLElement).dataset.uuid).join('\n');
+    navigator.clipboard.writeText(all);
+    document.getElementById('status')!.textContent = `Copied ${rows.length} UUIDs`;
+    document.getElementById('status')!.className = 'text-sm text-blue-400';
+  });
+
+  generate();
+</script>

@@ -1,0 +1,78 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  canonical?: string;
+}
+
+const { title, description, canonical } = Astro.props;
+const siteName = "DevToolKit";
+const fullTitle = `${title} - ${siteName} | Free Online Developer Tools`;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content={description} />
+  <meta name="robots" content="index, follow" />
+  <title>{fullTitle}</title>
+  {canonical && <link rel="canonical" href={canonical} />}
+
+  <!-- Open Graph -->
+  <meta property="og:title" content={fullTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content={siteName} />
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content={fullTitle} />
+  <meta name="twitter:description" content={description} />
+
+  <!-- Ad placeholder - replace PUBLISHER_ID when AdSense is approved -->
+  <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-PUBLISHER_ID" crossorigin="anonymous"></script> -->
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+<body class="min-h-screen bg-gray-950 text-gray-100">
+  <nav class="border-b border-gray-800 bg-gray-900/80 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="/" class="text-xl font-bold text-white hover:text-blue-400 transition">
+        <span class="text-blue-400">&lt;</span>DevToolKit<span class="text-blue-400">/&gt;</span>
+      </a>
+      <div class="flex gap-4 text-sm text-gray-400">
+        <a href="/json" class="hover:text-white transition">JSON</a>
+        <a href="/base64" class="hover:text-white transition">Base64</a>
+        <a href="/jwt" class="hover:text-white transition">JWT</a>
+        <a href="/hash" class="hover:text-white transition">Hash</a>
+        <a href="/regex" class="hover:text-white transition">Regex</a>
+        <a href="/uuid" class="hover:text-white transition">UUID</a>
+        <a href="/color" class="hover:text-white transition">Color</a>
+        <a href="/timestamp" class="hover:text-white transition">Timestamp</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    <slot />
+  </main>
+
+  <!-- Ad unit placeholder -->
+  <div class="max-w-6xl mx-auto px-4 py-4">
+    <!-- <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-PUBLISHER_ID" data-ad-slot="SLOT_ID" data-ad-format="auto" data-full-width-responsive="true"></ins> -->
+    <!-- <script>(adsbygoogle = window.adsbygoogle || []).push({});</script> -->
+  </div>
+
+  <footer class="border-t border-gray-800 mt-12 py-8 text-center text-gray-500 text-sm">
+    <div class="max-w-6xl mx-auto px-4">
+      <p>{siteName} &mdash; Free developer tools. No signup required.</p>
+      <div class="flex justify-center gap-4 mt-2">
+        <a href="/" class="hover:text-white transition">All Tools</a>
+        <a href="https://github.com/lakotafox" class="hover:text-white transition">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
